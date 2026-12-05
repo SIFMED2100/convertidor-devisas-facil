@@ -1,0 +1,8 @@
+{
+  "appId": "com.sifmed2100.convertidordevisasfacil",
+  "appName": "Convertidor Devisas Facil",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
