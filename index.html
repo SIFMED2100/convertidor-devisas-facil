@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Convertidor Devisas Facil</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-hover: #0d625b;
+      --border: #e5e7eb;
+      --input-bg: #f9fafb;
+      --up: #16a34a;
+      --down: #dc2626;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --border: #334155;
+      --input-bg: #0f172a;
+      --up: #22c55e;
+      --down: #f87171;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+      overflow-x: hidden;
+    }
+    .container { max-width: 460px; width: 100%; margin: 0 auto; flex: 1; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; gap: 8px;
+    }
+    h1 { font-size: 1.1rem; margin: 0; font-weight: 700; }
+    .header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .lang-select {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 8px; font-size: 0.85rem; font-weight: 700;
+      cursor: pointer; outline: none; max-width: 125px;
+    }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 7px 10px;
+      cursor: pointer; font-size: 1rem; flex-shrink: 0;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      width: 100%;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .row { display: flex; gap: 8px; align-items: center; width: 100%; }
+    input[type="number"], select.asset-select {
+      background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 10px; font-size: 1rem; outline: none;
+      min-width: 0;
+    }
+    input[type="number"] { flex: 0 0 92px; width: 92px; font-weight: 700; }
+    select.asset-select { flex: 1 1 auto; width: 100%; font-weight: 600; text-overflow: ellipsis; }
+    .swap-wrap { display: flex; justify-content: center; margin: 12px 0; }
+    .swap-btn {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 50%; width: 42px; height: 42px;
+      font-size: 1.2rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .result-box {
+      margin-top: 16px; padding: 14px; border-radius: 12px;
+      background: var(--input-bg); border: 1px solid var(--border);
+    }
+    .result-main { font-size: 1.5rem; font-weight: 800; color: var(--accent); word-break: break-word; }
+    .rate-info {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap;
+    }
+    .trend-up { color: var(--up); font-weight: 800; font-size: 0.85rem; }
+    .trend-down { color: var(--down); font-weight: 800; font-size: 0.85rem; }
+    .trend-flat { color: var(--muted); font-weight: 700; font-size: 0.82rem; }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px; font-size: 0.78rem; color: var(--muted); gap: 6px; flex-wrap: wrap;
+    }
+    .action-group { display: flex; gap: 6px; flex-shrink: 0; }
+    .action-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 6px 9px;
+      font-size: 0.76rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .action-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .chart-panel {
+      margin-top: 14px; padding: 14px; border-radius: 12px;
+      background: var(--input-bg); border: 1px solid var(--border);
+      display: none;
+    }
+    .chart-panel.open { display: block; }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+    }
+    .chart-title { font-size: 0.85rem; font-weight: 700; }
+    .chart-svg { width: 100%; height: 125px; display: block; overflow: visible; }
+    .chart-stats {
+      display: flex; justify-content: space-between; gap: 6px;
+      margin-top: 8px; font-size: 0.74rem; color: var(--muted); flex-wrap: wrap;
+    }
+    .ad-slot {
+      margin-top: 18px; border: 1px dashed var(--border);
+      border-radius: 10px; padding: 12px; text-align: center;
+      font-size: 0.75rem; color: var(--muted);
+    }
+    footer {
+      max-width: 460px; margin: 14px auto 0; text-align: center;
+      font-size: 0.72rem; color: var(--muted); line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 id="appTitle">Convertidor Devisas Facil</h1>
+      <div class="header-controls">
+        <select class="lang-select" id="langSelect" aria-label="Language">
+          <option value="es">ES= Español</option>
+          <option value="fr">FR= Francais</option>
+          <option value="en">EN= English</option>
+          <option value="ar">AR= Arabic</option>
+        </select>
+        <button class="icon-btn" id="themeToggle" aria-label="Theme">🌓</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <label id="lblAmount" for="amount">Importe</label>
+      <div class="row">
+        <input type="number" id="amount" value="1" min="0" step="any" inputmode="decimal" />
+        <select class="asset-select" id="fromAsset"></select>
+      </div>
+
+      <div class="swap-wrap">
+        <button class="swap-btn" id="swapBtn" title="Invertir">⇅</button>
+      </div>
+
+      <label id="lblTo" for="toAsset">Convertir a</label>
+      <div class="row">
+        <select class="asset-select" id="toAsset" style="width:100%;"></select>
+      </div>
+
+      <div class="result-box">
+        <div class="result-main" id="resultValue">—</div>
+        <div class="rate-info">
+          <span id="unitRate">—</span>
+          <span id="trendBadge"></span>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="statusText">Cargando...</span>
+        <div class="action-group">
+          <button class="action-btn" id="chartBtn">📈 30d</button>
+          <button class="action-btn" id="refreshBtn">↻ Actualizar</button>
+        </div>
+      </div>
+
+      <div class="chart-panel" id="chartPanel">
+        <div class="chart-header">
+          <span class="chart-title" id="chartTitle">Curva 30 días</span>
+          <span id="chartChangeBadge"></span>
+        </div>
+        <div id="chartBody"></div>
+        <div class="chart-stats" id="chartStats"></div>
+      </div>
+    </div>
+
+    <div class="ad-slot" id="adSlot">AdMob Banner</div>
+  </div>
+
+  <footer id="disclaimerText">
+    Cotizaciones orientativas con fines informativos y de referencia; no constituyen asesoría financiera.
+  </footer>
+
+  <script>
+    const I18N = {
+      es: {
+        title: "Convertidor Devisas Facil",
+        amount: "Importe", to: "Convertir a", refresh: "↻ Actualizar",
+        chartBtn: "📈 30d", chartTitle: "Curva mensual (30 días)",
+        loadingChart: "Cargando curva mensual...",
+        noChartData: "Sin historial mensual disponible para este par.",
+        minLbl: "Mín", maxLbl: "Máx", spanLbl: "30 días",
+        updating: "Actualizando...", offline: "Sin conexión (último dato)",
+        updated: "Actualizado:",
+        disclaimer: "Cotizaciones orientativas con fines informativos y de referencia; no constituyen asesoría financiera.",
+        groups: { fiat: "Divisas (Fiat)", crypto: "Criptomonedas", metal: "Metales (oz troy)" }
+      },
+      fr: {
+        title: "Convertidor Devisas Facil",
+        amount: "Montant", to: "Convertir en", refresh: "↻ Actualiser",
+        chartBtn: "📈 30j", chartTitle: "Courbe mensuelle (30 jours)",
+        loadingChart: "Chargement de la courbe mensuelle...",
+        noChartData: "Aucun historique mensuel disponible pour cette paire.",
+        minLbl: "Min", maxLbl: "Max", spanLbl: "30 jours",
+        updating: "Mise à jour...", offline: "Hors ligne (dernière cote)",
+        updated: "Mis à jour :",
+        disclaimer: "Taux indicatifs à titre informatif et de référence ; ne constituent pas un conseil financier.",
+        groups: { fiat: "Devises (Fiat)", crypto: "Cryptomonnaies", metal: "Métaux précieux (oz)" }
+      },
+      en: {
+        title: "Convertidor Devisas Facil",
+        amount: "Amount", to: "Convert to", refresh: "↻ Refresh",
+        chartBtn: "📈 30d", chartTitle: "Monthly curve (30 days)",
+        loadingChart: "Loading 30-day curve...",
+        noChartData: "No 30-day history available for this pair.",
+        minLbl: "Min", maxLbl: "Max", spanLbl: "30 days",
+        updating: "Updating...", offline: "Offline (cached rate)",
+        updated: "Updated:",
+        disclaimer: "Indicative rates for informational reference only; not financial advice.",
+        groups: { fiat: "Fiat Currencies", crypto: "Cryptocurrencies", metal: "Precious Metals (oz)" }
+      },
+      ar: {
+        title: "Convertidor Devisas Facil",
+        amount: "المبلغ", to: "تحويل إلى", refresh: "↻ تحديث",
+        chartBtn: "📈 30ي", chartTitle: "المنحنى الشهري (30 يوماً)",
+        loadingChart: "جاري تحميل المنحنى الشهري...",
+        noChartData: "لا يتوفر سجل شهري لهذا الزوج.",
+        minLbl: "الأدنى", maxLbl: "الأعلى", spanLbl: "30 يوماً",
+        updating: "جاري التحديث...", offline: "بدون اتصال (آخر تحديث محفوظ)",
+        updated: "آخر تحديث:",
+        disclaimer: "أسعار استرشادية لأغراض معلوماتية فقط ولا تمثل نصيحة مالية.",
+        groups: { fiat: "العملات التقليدية", crypto: "العملات الرقمية", metal: "المعادن الثمينة (أونصة)" }
+      }
+    };
+
+    const ASSETS = [
+      { code: "EUR", name: "EUR — Euro", type: "fiat" },
+      { code: "DZD", name: "DZD — Dinar Argelino", type: "fiat" },
+      { code: "MAD", name: "MAD — Dírham Marroquí", type: "fiat" },
+      { code: "MRU", name: "MRU — Ouguiya Mauritana", type: "fiat" },
+      { code: "XAF", name: "XAF — Franco CFA Central", type: "fiat" },
+      { code: "XOF", name: "XOF — Franco CFA Oeste", type: "fiat" },
+      { code: "USD", name: "USD — Dólar EE.UU.", type: "fiat" },
+      { code: "GBP", name: "GBP — Libra Esterlina", type: "fiat" },
+      { code: "CHF", name: "CHF — Franco Suizo", type: "fiat" },
+      { code: "CAD", name: "CAD — Dólar Canadiense", type: "fiat" },
+      { code: "SAR", name: "SAR — Riyal Saudí", type: "fiat" },
+      { code: "AED", name: "AED — Dírham EAU", type: "fiat" },
+      { code: "TRY", name: "TRY — Lira Turca", type: "fiat" },
+      { code: "CNY", name: "CNY — Yuan Chino", type: "fiat" },
+      { code: "RUB", name: "RUB — Rublo Ruso", type: "fiat" },
+      { code: "BTC", name: "BTC — Bitcoin", type: "crypto", cgId: "bitcoin" },
+      { code: "ETH", name: "ETH — Ethereum", type: "crypto", cgId: "ethereum" },
+      { code: "BNB", name: "BNB — BNB", type: "crypto", cgId: "binancecoin" },
+      { code: "USDT", name: "USDT — Tether", type: "crypto", cgId: "tether" },
+      { code: "SOL", name: "SOL — Solana", type: "crypto", cgId: "solana" },
+      { code: "XRP", name: "XRP — XRP", type: "crypto", cgId: "ripple" },
+      { code: "XAU", name: "XAU — Oro 1 oz", type: "metal", cgId: "pax-gold" },
+      { code: "XAG", name: "XAG — Plata 1 oz", type: "metal" }
+    ].sort((a, b) => a.code.localeCompare(b.code));
+
+    const ASSET_MAP = Object.fromEntries(ASSETS.map(a => [a.code, a]));
+
+    const FALLBACK_USD = {
+      USD: 1, EUR: 0.92, DZD: 134.5, MAD: 9.95, MRU: 39.8,
+      XAF: 603.5, XOF: 603.5, GBP: 0.79, CHF: 0.88,
+      CAD: 1.38, SAR: 3.75, AED: 3.67, TRY: 34.2, CNY: 7.15, RUB: 96.0,
+      BTC: 1 / 92000, ETH: 1 / 3100, BNB: 1 / 620, USDT: 1,
+      SOL: 1 / 210, XRP: 1 / 1.4, XAU: 1 / 2650, XAG: 1 / 31.5
+    };
+
+    const browserLang = (navigator.language || "es").slice(0, 2);
+    let currentLang = localStorage.getItem("cdf_lang") || (I18N[browserLang] ? browserLang : "es");
+    let T = I18N[currentLang] || I18N.es;
+
+    const langSelect = document.getElementById("langSelect");
+    const fromSelect = document.getElementById("fromAsset");
+    const toSelect = document.getElementById("toAsset");
+    const chartBtn = document.getElementById("chartBtn");
+    const chartPanel = document.getElementById("chartPanel");
+    let isChartOpen = false;
+
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : "es";
+      T = I18N[currentLang];
+      localStorage.setItem("cdf_lang", currentLang);
+      langSelect.value = currentLang;
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+
+      document.getElementById("appTitle").textContent = T.title;
+      document.getElementById("lblAmount").textContent = T.amount;
+      document.getElementById("lblTo").textContent = T.to;
+      document.getElementById("refreshBtn").textContent = T.refresh;
+      chartBtn.textContent = T.chartBtn;
+      document.getElementById("disclaimerText").textContent = T.disclaimer;
+
+      const prevFrom = fromSelect.value || localStorage.getItem("cdf_from") || "EUR";
+      const prevTo = toSelect.value || localStorage.getItem("cdf_to") || "DZD";
+      populateSelects(prevFrom, prevTo);
+      updateStatusLabel();
+      calculate();
+      if (isChartOpen) loadMonthlyCurve();
+    }
+
+    langSelect.addEventListener("change", () => applyLanguage(langSelect.value));
+
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    let currentTheme = localStorage.getItem("cdf_theme") || (prefersDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", currentTheme);
+    document.getElementById("themeToggle").onclick = () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      localStorage.setItem("cdf_theme", currentTheme);
+      if (isChartOpen) loadMonthlyCurve();
+    };
+
+    function populateSelects(selectedFrom, selectedTo) {
+      [fromSelect, toSelect].forEach(sel => {
+        sel.innerHTML = "";
+        ["fiat", "crypto", "metal"].forEach(grpKey => {
+          const optgroup = document.createElement("optgroup");
+          optgroup.label = T.groups[grpKey];
+          ASSETS.filter(a => a.type === grpKey).forEach(asset => {
+            const opt = document.createElement("option");
+            opt.value = asset.code;
+            opt.textContent = asset.name;
+            optgroup.appendChild(opt);
+          });
+          sel.appendChild(optgroup);
+        });
+      });
+      fromSelect.value = selectedFrom;
+      toSelect.value = selectedTo;
+    }
+
+    let usdValuePerAsset = {};
+    Object.keys(FALLBACK_USD).forEach(code => {
+      usdValuePerAsset[code] = 1 / FALLBACK_USD[code];
+    });
+
+    let change24hUsd = {};
+    let lastTimestamp = null;
+    let isUpdating = false;
+    let isOfflineState = false;
+
+    const cached = localStorage.getItem("cdf_cache_v2");
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (parsed.usdValuePerAsset) usdValuePerAsset = { ...usdValuePerAsset, ...parsed.usdValuePerAsset };
+        if (parsed.change24hUsd) change24hUsd = { ...parsed.change24hUsd };
+        lastTimestamp = parsed.timestamp;
+      } catch (e) {}
+    }
+
+    function updateStatusLabel() {
+      const statusEl = document.getElementById("statusText");
+      if (isUpdating) {
+        statusEl.textContent = T.updating;
+      } else if (isOfflineState) {
+        statusEl.textContent = lastTimestamp ? `${T.offline}: ${lastTimestamp}` : T.offline;
+      } else if (lastTimestamp) {
+        statusEl.textContent = `${T.updated} ${lastTimestamp}`;
+      } else {
+        statusEl.textContent = T.updating;
+      }
+    }
+
+    function formatNumber(val) {
+      if (!isFinite(val)) return "—";
+      if (val >= 100) return val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      if (val >= 1) return val.toLocaleString(undefined, { maximumFractionDigits: 4 });
+      return val.toLocaleString(undefined, { maximumFractionDigits: 6 });
+    }
+
+    function formatChangeBadge(pct) {
+      if (pct === null || !isFinite(pct) || Math.abs(pct) < 0.01) {
+        return { text: "• 0,00%", cls: "trend-flat" };
+      }
+      const formatted = Math.abs(pct).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      if (pct > 0) return { text: `▲ +${formatted}%`, cls: "trend-up" };
+      return { text: `▼ -${formatted}%`, cls: "trend-down" };
+    }
+
+    function renderTrendBadge(from, to) {
+      const badge = document.getElementById("trendBadge");
+      const cFrom = typeof change24hUsd[from] === "number" ? change24hUsd[from] : null;
+      const cTo = typeof change24hUsd[to] === "number" ? change24hUsd[to] : null;
+
+      let pct = null;
+      if (cFrom !== null && cTo !== null) {
+        const factorFrom = 1 + cFrom / 100;
+        const factorTo = 1 + cTo / 100;
+        if (factorTo > 0) pct = ((factorFrom / factorTo) - 1) * 100;
+      } else if (cFrom !== null) {
+        pct = cFrom;
+      } else if (cTo !== null) {
+        pct = -cTo;
+      }
+
+      const info = formatChangeBadge(pct);
+      badge.textContent = info.text;
+      badge.className = info.cls;
+    }
+
+    function calculate() {
+      const amt = parseFloat(document.getElementById("amount").value) || 0;
+      const from = fromSelect.value;
+      const to = toSelect.value;
+      localStorage.setItem("cdf_from", from);
+      localStorage.setItem("cdf_to", to);
+
+      const vFrom = usdValuePerAsset[from];
+      const vTo = usdValuePerAsset[to];
+      if (!vFrom || !vTo) return;
+
+      const unit = vFrom / vTo;
+      const total = amt * unit;
+
+      document.getElementById("resultValue").textContent = `${formatNumber(total)} ${to}`;
+      document.getElementById("unitRate").textContent = `1 ${from} = ${formatNumber(unit)} ${to}`;
+      renderTrendBadge(from, to);
+    }
+
+    async function fetchCgSeries30d(cgId) {
+      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${cgId}/market_chart?vs_currency=usd&days=30&interval=daily`);
+      if (!res.ok) throw new Error("CG 30d error");
+      const data = await res.json();
+      if (!Array.isArray(data.prices) || data.prices.length < 2) throw new Error("Empty CG series");
+      return data.prices.map(([ts, price]) => ({
+        date: new Date(ts).toISOString().slice(0, 10),
+        usd: price
+      }));
+    }
+
+    function alignDailySeries(seriesA, seriesB) {
+      const mapB = new Map(seriesB.map(pt => [pt.date, pt.usd]));
+      const points = [];
+      for (const ptA of seriesA) {
+        if (mapB.has(ptA.date) && mapB.get(ptA.date) > 0) {
+          points.push({ date: ptA.date, value: ptA.usd / mapB.get(ptA.date) });
+        }
+      }
+      return points;
+    }
+
+    async function fetchFiatSeries30d(from, to) {
+      const start = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      const base = from === "USD" ? "USD" : (from === "EUR" ? "EUR" : "USD");
+      const symbols = [...new Set([from, to])].filter(c => c !== base && c !== "XAU" && c !== "XAG");
+
+      if (from === to) {
+        const nowStr = new Date().toISOString().slice(0, 10);
+        return [{ date: start, value: 1 }, { date: nowStr, value: 1 }];
+      }
+
+      if (symbols.length === 0) {
+        const rFrom = usdValuePerAsset[from] || 1;
+        const rTo = usdValuePerAsset[to] || 1;
+        const unit = rFrom / rTo;
+        return [
+          { date: start, value: unit },
+          { date: new Date().toISOString().slice(0, 10), value: unit }
+        ];
+      }
+
+      const url = `https://api.frankfurter.app/${start}..?from=${base}&to=${symbols.join(",")}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Frankfurter 30d error");
+      const data = await res.json();
+      if (!data || !data.rates) throw new Error("No rates");
+
+      const dates = Object.keys(data.rates).sort();
+      const points = [];
+      for (const d of dates) {
+        const dayRates = { [base]: 1, ...data.rates[d] };
+        const valFrom = dayRates[from];
+        const valTo = dayRates[to];
+        if (valFrom && valTo) {
+          points.push({ date: d, value: valTo / valFrom });
+        }
+      }
+      if (points.length < 2) throw new Error("Few points");
+      return points;
+    }
+
+    function renderCurveChart(from, to, points) {
+      const bodyEl = document.getElementById("chartBody");
+      const statsEl = document.getElementById("chartStats");
+      const badgeEl = document.getElementById("chartChangeBadge");
+      document.getElementById("chartTitle").textContent = `${T.chartTitle} · ${from} → ${to}`;
+
+      if (!points || points.length < 2) {
+        bodyEl.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:10px 0;">${T.noChartData}</div>`;
+        statsEl.textContent = "";
+        badgeEl.textContent = "";
+        return;
+      }
+
+      const vals = points.map(p => p.value);
+      const minVal = Math.min(...vals);
+      const maxVal = Math.max(...vals);
+      const firstVal = vals[0];
+      const lastVal = vals[vals.length - 1];
+
+      const pct = firstVal > 0 ? ((lastVal - firstVal) / firstVal) * 100 : 0;
+      const badgeInfo = formatChangeBadge(pct);
+      badgeEl.textContent = badgeInfo.text;
+      badgeEl.className = badgeInfo.cls;
+
+      const strokeColor = pct > 0.01 ? "var(--up)" : (pct < -0.01 ? "var(--down)" : "var(--accent)");
+      const w = 360;
+      const h = 115;
+      const pad = 8;
+      const span = maxVal - minVal || 1;
+
+      const coords = points.map((p, idx) => {
+        const x = pad + (idx / (points.length - 1)) * (w - pad * 2);
+        const y = pad + (1 - (p.value - minVal) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      const linePath = `M ${coords.join(" L ")}`;
+      const firstX = coords[0].split(",")[0];
+      const lastX = coords[coords.length - 1].split(",")[0];
+      const areaPath = `${linePath} L ${lastX},${h - pad} L ${firstX},${h - pad} Z`;
+
+      bodyEl.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <path d="${areaPath}" fill="${strokeColor}" fill-opacity="0.14"></path>
+          <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      `;
+
+      statsEl.innerHTML = `
+        <span>${T.minLbl}: <strong>${formatNumber(minVal)}</strong> ${to}</span>
+        <span>${T.maxLbl}: <strong>${formatNumber(maxVal)}</strong> ${to}</span>
+        <span>${points[0].date} → ${points[points.length - 1].date}</span>
+      `;
+    }
+
+    async function loadMonthlyCurve() {
+      const from = fromSelect.value;
+      const to = toSelect.value;
+      const cacheKey = `cdf_30d_${from}_${to}`;
+      const bodyEl = document.getElementById("chartBody");
+      const statsEl = document.getElementById("chartStats");
+      const badgeEl = document.getElementById("chartChangeBadge");
+
+      document.getElementById("chartTitle").textContent = `${T.chartTitle} · ${from} → ${to}`;
+      bodyEl.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:10px 0;">${T.loadingChart}</div>`;
+      statsEl.textContent = "";
+      badgeEl.textContent = "";
+
+      try {
+        const aFrom = ASSET_MAP[from];
+        const aTo = ASSET_MAP[to];
+        let points = null;
+
+        if (aFrom?.cgId && aTo?.cgId) {
+          const [sA, sB] = await Promise.all([fetchCgSeries30d(aFrom.cgId), fetchCgSeries30d(aTo.cgId)]);
+          points = alignDailySeries(sA, sB);
+        } else if (aFrom?.cgId && !aTo?.cgId) {
+          const sA = await fetchCgSeries30d(aFrom.cgId);
+          const usdPerTo = usdValuePerAsset[to] || 1;
+          points = sA.map(pt => ({ date: pt.date, value: pt.usd / usdPerTo }));
+        } else if (!aFrom?.cgId && aTo?.cgId) {
+          const sB = await fetchCgSeries30d(aTo.cgId);
+          const usdPerFrom = usdValuePerAsset[from] || 1;
+          points = sB.map(pt => ({ date: pt.date, value: usdPerFrom / pt.usd }));
+        } else {
+          points = await fetchFiatSeries30d(from, to);
+        }
+
+        localStorage.setItem(cacheKey, JSON.stringify(points));
+        renderCurveChart(from, to, points);
+      } catch (e) {
+        const saved = localStorage.getItem(cacheKey);
+        if (saved) {
+          try {
+            renderCurveChart(from, to, JSON.parse(saved));
+            return;
+          } catch (_) {}
+        }
+        renderCurveChart(from, to, null);
+      }
+    }
+
+    chartBtn.addEventListener("click", () => {
+      isChartOpen = !isChartOpen;
+      chartPanel.classList.toggle("open", isChartOpen);
+      chartBtn.classList.toggle("active", isChartOpen);
+      if (isChartOpen) loadMonthlyCurve();
+    });
+
+    async function fetchRates() {
+      isUpdating = true;
+      updateStatusLabel();
+      try {
+        const [fiatRes, cryptoRes] = await Promise.all([
+          fetch("https://open.er-api.com/v6/latest/USD"),
+          fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,tether,solana,ripple,pax-gold&vs_currencies=usd&include_24hr_change=true")
+        ]);
+
+        if (!fiatRes.ok) throw new Error("Fiat API error");
+        const fiatData = await fiatRes.json();
+        const nextUsdValues = { ...usdValuePerAsset };
+        const nextChanges = { ...change24hUsd };
+
+        if (fiatData && fiatData.rates) {
+          Object.keys(fiatData.rates).forEach(code => {
+            const perUsd = fiatData.rates[code];
+            if (perUsd && perUsd > 0) {
+              nextUsdValues[code] = 1 / perUsd;
+            }
+          });
+        }
+
+        if (cryptoRes.ok) {
+          const cData = await cryptoRes.json();
+          ASSETS.filter(a => a.cgId).forEach(a => {
+            const entry = cData[a.cgId];
+            if (entry && entry.usd && entry.usd > 0) {
+              nextUsdValues[a.code] = entry.usd;
+              if (typeof entry.usd_24h_change === "number") {
+                nextChanges[a.code] = entry.usd_24h_change;
+              }
+            }
+          });
+        }
+
+        usdValuePerAsset = nextUsdValues;
+        change24hUsd = nextChanges;
+        lastTimestamp = new Date().toLocaleString();
+        isOfflineState = false;
+        localStorage.setItem("cdf_cache_v2", JSON.stringify({
+          usdValuePerAsset,
+          change24hUsd,
+          timestamp: lastTimestamp
+        }));
+      } catch (err) {
+        isOfflineState = true;
+      } finally {
+        isUpdating = false;
+        updateStatusLabel();
+        calculate();
+        if (isChartOpen) loadMonthlyCurve();
+      }
+    }
+
+    function onPairChanged() {
+      calculate();
+      if (isChartOpen) loadMonthlyCurve();
+    }
+
+    document.getElementById("amount").addEventListener("input", calculate);
+    fromSelect.addEventListener("change", onPairChanged);
+    toSelect.addEventListener("change", onPairChanged);
+    document.getElementById("swapBtn").addEventListener("click", () => {
+      const tmp = fromSelect.value;
+      fromSelect.value = toSelect.value;
+      toSelect.value = tmp;
+      onPairChanged();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", fetchRates);
+
+    applyLanguage(currentLang);
+    fetchRates();
+  </script>
+</body>
+</html>
